@@ -2,12 +2,14 @@ package nova.mjs.domain.thingo.notice.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import nova.mjs.domain.thingo.notice.dto.NoticeResponseDto;
 import nova.mjs.domain.thingo.notice.entity.Notice;
 import nova.mjs.domain.thingo.notice.exception.NoticeNotFoundException;
 import nova.mjs.domain.thingo.notice.repository.NoticeRepository;
+import nova.mjs.domain.thingo.notice.service.translation.NoticeTitleLocalizer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,8 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class NoticeService {
 
     private final NoticeRepository noticeRepository;
+    private final NoticeTitleLocalizer noticeTitleLocalizer;
 
-    public Page<NoticeResponseDto.Summary> getNotices(String category, Integer year, int page, int size, String sort) {
+    public Page<NoticeResponseDto.Summary> getNotices(String category, Integer year, int page, int size, String sort, String lang) {
         if (category == null || category.isEmpty()) {
             throw new NoticeNotFoundException();
         }
@@ -64,7 +67,8 @@ public class NoticeService {
             throw new NoticeNotFoundException();
         }
 
-        return notices.map(NoticeResponseDto.Summary::fromEntity);
+        Map<Long, String> translatedTitles = noticeTitleLocalizer.translatedTitlesByNoticeId(notices.getContent(), lang);
+        return notices.map(notice -> NoticeResponseDto.Summary.fromEntity(notice, translatedTitles.get(notice.getId())));
 
     }
 
@@ -75,12 +79,15 @@ public class NoticeService {
      * - 최근 1주일(date >= now - 1w) 이내 공지만 대상
      * - viewCount DESC, 동률은 date DESC (리포지토리 쿼리 고정)
      * - 페이지/사이즈는 프론트가 지정 (기본 size=6은 Controller 기본값)
+     * - lang(en/ja/zh/vi)에 번역이 있으면 제목을 번역으로 바꾸고 originalTitle에 원문을 담는다
      */
-    public List<NoticeResponseDto.Summary> getHotNotices(Pageable pageable) {
+    public List<NoticeResponseDto.Summary> getHotNotices(Pageable pageable, String lang) {
         LocalDateTime oneWeekAgo = LocalDateTime.now().minusWeeks(1);
 
-        return noticeRepository.findHotNoticesWithinWeek(oneWeekAgo, pageable).stream()
-                .map(NoticeResponseDto.Summary::fromEntity)
+        List<Notice> hotNotices = noticeRepository.findHotNoticesWithinWeek(oneWeekAgo, pageable);
+        Map<Long, String> translatedTitles = noticeTitleLocalizer.translatedTitlesByNoticeId(hotNotices, lang);
+        return hotNotices.stream()
+                .map(notice -> NoticeResponseDto.Summary.fromEntity(notice, translatedTitles.get(notice.getId())))
                 .toList();
     }
 }

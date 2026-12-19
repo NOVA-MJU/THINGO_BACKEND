@@ -49,6 +49,21 @@ public interface NoticeRepository extends JpaRepository<Notice, Long> {
     """)
     List<Notice> findHotNoticesWithinWeek(@Param("startDate") LocalDateTime startDate, Pageable pageable);
 
+    // 번역 대상 언어 중 하나라도 번역이 없는 최근 공지 (최신순)
+    @Query("""
+        SELECT n
+        FROM Notice n
+        WHERE n.date >= :since
+          AND (SELECT COUNT(t) FROM NoticeTranslation t WHERE t.notice = n AND t.lang IN :languages) < :languageCount
+        ORDER BY n.date DESC, n.id DESC
+    """)
+    List<Notice> findRecentNoticesMissingTranslations(
+            @Param("since") LocalDateTime since,
+            @Param("languages") Collection<String> languages,
+            @Param("languageCount") long languageCount,
+            Pageable pageable
+    );
+
     // =========================
     // 크롤링 중 중복/교체 판단용
     // =========================

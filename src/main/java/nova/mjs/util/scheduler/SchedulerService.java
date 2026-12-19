@@ -8,6 +8,7 @@ import nova.mjs.domain.thingo.keywordAlarm.indexing.MissedAlarmBackfillService;
 import nova.mjs.domain.thingo.news.service.NewsService;
 import nova.mjs.domain.thingo.notice.exception.NoticeCrawlingException;
 import nova.mjs.domain.thingo.notice.service.NoticeCrawlingService;
+import nova.mjs.domain.thingo.notice.service.translation.NoticeTranslationService;
 import nova.mjs.domain.thingo.search.service.PgSearchIndexSyncService;
 import nova.mjs.util.exception.ErrorCode;
 import nova.mjs.util.scheduler.exception.SchedulerCronInvalidException;
@@ -33,6 +34,7 @@ public class SchedulerService {
     private final WeatherService weatherService;
     private final WeeklyMenuService weeklyMenuService;
     private final NoticeCrawlingService noticeCrawlingService;
+    private final NoticeTranslationService noticeTranslationService;
     private final BroadcastService broadcastService;
     private final PgSearchIndexSyncService pgSearchIndexSyncService;
     private final MjuCalendarService mjuCalendarService;
@@ -217,6 +219,13 @@ public class SchedulerService {
                  * - 실패 원인 분석은 Service 로그를 기준으로 한다.
                  */
                 log.error("[MJS][Scheduler] Notice crawling failed.", e);
+            }
+
+            // 번역 실패(AI_SEARCH 미기동 등)는 크롤링 결과에 영향을 주지 않고 다음 크롤링 때 다시 시도한다
+            try {
+                noticeTranslationService.translatePendingTitles();
+            } catch (Exception e) {
+                log.error("[MJS][Scheduler] Notice title translation failed.", e);
             }
         });
     }
