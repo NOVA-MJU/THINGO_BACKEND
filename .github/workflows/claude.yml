@@ -1,0 +1,44 @@
+name: Claude Code
+
+# Issue에 claude 라벨을 달거나 @claude를 언급하면 Claude Code가 브랜치와 PR을 만든다.
+# main에는 푸시하지 않으므로 cicd.yml(main 푸시 시 EC2 배포)은 머지 전까지 실행되지 않는다.
+# ANTHROPIC_API_KEY secret이 등록되기 전에는 실행되어도 인증 단계에서 실패한다.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened, assigned, labeled]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'claude') ||
+      (github.event_name == 'issues' && github.event.action != 'labeled' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          label_trigger: "claude"
+          claude_args: |
+            --append-system-prompt "docs/agent-protocol.md를 따른다. 작업 브랜치에서 구현하고 PR 본문에 변경 요약, 관련 Issue, 테스트 결과, 배포 영향, 롤백 방법을 적는다. main에 푸시하거나 머지하지 않는다. 비밀키 값은 출력하지 않는다."
