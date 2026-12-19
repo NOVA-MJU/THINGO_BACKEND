@@ -1,5 +1,6 @@
 package nova.mjs.domain.thingo.notice.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 import nova.mjs.domain.thingo.notice.entity.Notice;
 
@@ -27,18 +28,31 @@ public class NoticeResponseDto {
     @AllArgsConstructor
     public static class Summary {
 
-        private String title;          // 공지 제목
+        private String title;          // 공지 제목 (lang 번역이 있으면 번역 제목)
         private LocalDateTime date;    // 공지 날짜
         private String category;       // 공지 카테고리
         private String link;           // 공지 링크
         private Integer viewCount;     // 공지 조회수
 
+        // 번역 제목을 내려줄 때만 원문 제목을 담는다. 번역이 없으면 필드 자체를 생략해 기존 응답과 같게 유지한다
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private String originalTitle;
+
         /**
          * Entity → 목록 DTO 변환
          */
         public static Summary fromEntity(Notice notice) {
+            return fromEntity(notice, null);
+        }
+
+        /**
+         * Entity → 목록 DTO 변환 (translatedTitle이 null이면 원문 제목 그대로)
+         */
+        public static Summary fromEntity(Notice notice, String translatedTitle) {
+            boolean translated = translatedTitle != null;
             return Summary.builder()
-                    .title(notice.getTitle())
+                    .title(translated ? translatedTitle : notice.getTitle())
+                    .originalTitle(translated ? notice.getTitle() : null)
                     .date(notice.getDate())
                     .category(notice.getCategory())
                     .link(notice.getLink())

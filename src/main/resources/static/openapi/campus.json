@@ -589,6 +589,13 @@
             "in": "query",
             "schema": { "type": "string", "enum": ["asc","desc"], "default": "desc" },
             "description": "날짜 정렬 방향"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["ko","en","ja","zh","vi"] },
+            "description": "제목 번역 언어 (en, ja, zh=간체, vi). 번역이 있으면 title이 번역 제목이 되고 originalTitle에 원문이 담긴다. 없거나 ko/미지원 값이면 기존과 동일"
           }
         ],
         "responses": {
@@ -652,6 +659,13 @@
             "required": false,
             "description": "한 페이지 크기 (기본 6)",
             "schema": { "type": "integer", "default": 6, "minimum": 1 }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["ko","en","ja","zh","vi"] },
+            "description": "제목 번역 언어 (en, ja, zh=간체, vi). 번역이 있으면 title이 번역 제목이 되고 originalTitle에 원문이 담긴다. 없거나 ko/미지원 값이면 기존과 동일"
           }
         ],
         "responses": {
@@ -1322,7 +1336,8 @@
           "date": { "type": "string", "format": "date-time" },
           "category": { "type": "string" },
           "link": { "type": "string" },
-          "viewCount": { "type": "integer" }
+          "viewCount": { "type": "integer" },
+          "originalTitle": { "type": "string", "description": "lang 번역 제목을 내려줄 때만 포함되는 원문(한국어) 제목" }
         }
       },
       "MenuItem": {
@@ -1347,7 +1362,8 @@
                 "title": { "type": "string" },
                 "date": { "type": "string" },
                 "category": { "type": "string" },
-                "link": { "type": "string", "format": "uri" }
+                "link": { "type": "string", "format": "uri" },
+                "originalTitle": { "type": "string", "description": "lang 번역 제목을 내려줄 때만 포함되는 원문(한국어) 제목" }
               }
             }
           },

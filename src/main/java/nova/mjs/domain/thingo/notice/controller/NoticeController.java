@@ -46,6 +46,9 @@ public class NoticeController {
 
     /**
      * DB에 저장된 공지 조회 (사용자 API)
+     *
+     * - lang(en/ja/zh/vi)을 주면 번역된 제목을 내려주고 originalTitle에 원문을 담는다
+     * - lang이 없거나 ko/미지원 값이면 기존과 동일
      */
     @GetMapping
     public Page<NoticeResponseDto.Summary> getNotices(
@@ -53,9 +56,10 @@ public class NoticeController {
             @RequestParam(value = "year", required = false) Integer year,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "15") int size,
-            @RequestParam(value = "sort", defaultValue = "desc") String sort
+            @RequestParam(value = "sort", defaultValue = "desc") String sort,
+            @RequestParam(value = "lang", required = false) String lang
     ) {
-        return noticeService.getNotices(category, year, page, size, sort);
+        return noticeService.getNotices(category, year, page, size, sort, lang);
     }
 
     /**
@@ -68,10 +72,11 @@ public class NoticeController {
     @GetMapping("/hot")
     public ResponseEntity<ApiResponse<List<NoticeResponseDto.Summary>>> getHotNotices(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "7") int size
+            @RequestParam(defaultValue = "7") int size,
+            @RequestParam(value = "lang", required = false) String lang
     ) {
         Pageable pageable = PageRequest.of(page, size);
-        List<NoticeResponseDto.Summary> response = noticeService.getHotNotices(pageable);
+        List<NoticeResponseDto.Summary> response = noticeService.getHotNotices(pageable, lang);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(ApiResponse.success(response));
